@@ -7,14 +7,14 @@ gRPC fault injection proxy for testing service resilience.
 
 ## Demo
 
-![A delay rule becoming an abort, applied without a restart](demo/demo.gif)
+![A delay rule becoming an abort, applied without a restart](https://raw.githubusercontent.com/SergeyKo17/tamper/main/demo/demo.gif)
 
 Two containers: a small echo server, and tamper in front of it. The call
 through the proxy is held for two seconds; one line of the config then turns
 `delay` into `abort`, a `SIGHUP` reloads it, and the next call fails without
 ever reaching the server.
 
-The stack runs with `docker compose up -d` — see [demo/](demo/README.md).
+The stack runs with `docker compose up -d` - see [demo/](https://github.com/SergeyKo17/tamper/tree/main/demo).
 
 ## How it works
 
@@ -63,8 +63,8 @@ Pin the exact version in a compose file or a CI service. A patch tag such as
 Download the archive for your platform from the
 [releases page](https://github.com/SergeyKo17/tamper/releases) and unpack it.
 Every archive carries the binary, the documentation and `tamper.example.yml`;
-`checksums.txt` next to them verifies the download. Linux, macOS and Windows
-are covered, on amd64 and arm64.
+`checksums.txt` next to them verifies the download. Linux and macOS are covered
+on amd64 and arm64; Windows is covered on amd64.
 
 ### From source
 
@@ -72,8 +72,9 @@ are covered, on amd64 and arm64.
 go install github.com/SergeyKo17/tamper/cmd/tamper@v0.1.0
 ```
 
-A binary built this way reports its version, which a build from a plain
-`go build` cannot: the version is stamped in at link time.
+`go install` reports the installed module version from Go build metadata.
+Release binaries receive their version and commit through `ldflags`.
+A plain local `go build` reports `dev` unless a version is supplied.
 
 ## Quick start
 
@@ -161,7 +162,7 @@ channel yet.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](https://github.com/SergeyKo17/tamper/blob/main/CONTRIBUTING.md).
 
 ## License
 

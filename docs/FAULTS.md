@@ -62,11 +62,11 @@ Decoding such a message usually fails outright; when it does not, a field
 quietly carries a different value, which is the more interesting case to test.
 Because the bytes are opaque, which field is hit is not something you choose.
 
-**`drop`** discards a message instead of relaying it. Neither side is told: the
-call stays healthy and the stream simply has a hole in it. On a streaming
-method that is exactly a lost message. On a unary call it leaves the caller
-waiting for an answer that never comes, until its own deadline fires — so give
-unary methods a deadline before pointing `drop` at them.
+**`drop`** discards a message without cancelling the RPC or injecting an error
+status. On server-streaming and bidirectional calls, dropping a message does
+not itself end the stream. A unary client may detect a missing response when
+the RPC completes, before its deadline expires. The outcome depends on the
+client and the direction in which the message is dropped.
 
 Rules stack here too, in the order written: a `truncate` followed by a `corrupt`
 damages what is left after the cut. A `drop` ends the chain, since a message
