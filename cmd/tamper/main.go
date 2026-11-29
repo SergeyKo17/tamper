@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 
 	"github.com/SergeyKo17/tamper/internal/app"
@@ -19,6 +20,12 @@ var (
 )
 
 func main() {
+	if version == "dev" {
+		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+			version = info.Main.Version
+		}
+	}
+
 	if err := run(); err != nil {
 		slog.Error("tamper failed", "version", version, "commit", commit, "err", err)
 		os.Exit(1)
