@@ -7,7 +7,7 @@ changed without a restart: a small gRPC echo server, and tamper in front of it.
 
 | Path | What it is |
 |------|------------|
-| `echo/` | The mock: one unary method, `/demo.Echo/Say`, with reflection on |
+| `echo/` | The mock with unary and all three streaming methods, with reflection on |
 | `compose.yml` | Both services, ports bound to `127.0.0.1` only |
 | `config/demo.yml` | The proxy config, mounted read-only into the container |
 | `demo.ps1`, `run.cmd` | The driver that types and runs the recorded session |
@@ -39,13 +39,45 @@ strips the quotes out of the JSON.
 The calls below differ only in the port.
 
 Now the same call through tamper. `config/demo.yml` holds one rule on
-`/demo.Echo/Say` with `prob: 1.0`, so the fault always fires:
+`/demo.Echo/*` with `prob: 1.0`, so the fault always fires:
 
 ```bash
 grpcurl -plaintext -d '{"text":"hello"}' 127.0.0.1:9090 demo.Echo/Say
 ```
 
 The answer is the same, two seconds late.
+
+## Streaming
+
+The mock supports all three gRPC streaming modes. The examples below
+call tamper on port `9090`. Replace it with `50051` to call the mock
+directly. The delay applies once per call, regardless of message count.
+
+### Server streaming
+
+Send one message and receive three identical responses.
+
+```bash
+echo '{"text":"hello"}' | grpcurl -plaintext -d '@' 127.0.0.1:9090 demo.Echo/ServerStream
+```
+
+### Client streaming
+
+Send two messages and receive a single response containing `hello world`
+when the client closes its send stream.
+
+```bash
+echo '{"text":"hello"} {"text":"world"}' | grpcurl -plaintext -d '@' 127.0.0.1:9090 demo.Echo/ClientStream
+```
+
+### Bidirectional streaming
+
+Send two messages and receive two separate responses. The server echoes
+each message as it arrives.
+
+```bash
+echo '{"text":"hello"} {"text":"world"}' | grpcurl -plaintext -d '@' 127.0.0.1:9090 demo.Echo/BidiStream
+```
 
 ## Change the rule without a restart
 

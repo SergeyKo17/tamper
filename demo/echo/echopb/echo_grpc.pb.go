@@ -19,7 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Echo_Say_FullMethodName = "/demo.Echo/Say"
+	Echo_Say_FullMethodName          = "/demo.Echo/Say"
+	Echo_ServerStream_FullMethodName = "/demo.Echo/ServerStream"
+	Echo_ClientStream_FullMethodName = "/demo.Echo/ClientStream"
+	Echo_BidiStream_FullMethodName   = "/demo.Echo/BidiStream"
 )
 
 // EchoClient is the client API for Echo service.
@@ -27,6 +30,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type EchoClient interface {
 	Say(ctx context.Context, in *SayRequest, opts ...grpc.CallOption) (*SayResponse, error)
+	ServerStream(ctx context.Context, in *SayRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SayResponse], error)
+	ClientStream(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SayRequest, SayResponse], error)
+	BidiStream(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[SayRequest, SayResponse], error)
 }
 
 type echoClient struct {
@@ -47,11 +53,59 @@ func (c *echoClient) Say(ctx context.Context, in *SayRequest, opts ...grpc.CallO
 	return out, nil
 }
 
+func (c *echoClient) ServerStream(ctx context.Context, in *SayRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SayResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Echo_ServiceDesc.Streams[0], Echo_ServerStream_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SayRequest, SayResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Echo_ServerStreamClient = grpc.ServerStreamingClient[SayResponse]
+
+func (c *echoClient) ClientStream(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[SayRequest, SayResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Echo_ServiceDesc.Streams[1], Echo_ClientStream_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SayRequest, SayResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Echo_ClientStreamClient = grpc.ClientStreamingClient[SayRequest, SayResponse]
+
+func (c *echoClient) BidiStream(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[SayRequest, SayResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Echo_ServiceDesc.Streams[2], Echo_BidiStream_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SayRequest, SayResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Echo_BidiStreamClient = grpc.BidiStreamingClient[SayRequest, SayResponse]
+
 // EchoServer is the server API for Echo service.
 // All implementations must embed UnimplementedEchoServer
 // for forward compatibility.
 type EchoServer interface {
 	Say(context.Context, *SayRequest) (*SayResponse, error)
+	ServerStream(*SayRequest, grpc.ServerStreamingServer[SayResponse]) error
+	ClientStream(grpc.ClientStreamingServer[SayRequest, SayResponse]) error
+	BidiStream(grpc.BidiStreamingServer[SayRequest, SayResponse]) error
 	mustEmbedUnimplementedEchoServer()
 }
 
@@ -64,6 +118,15 @@ type UnimplementedEchoServer struct{}
 
 func (UnimplementedEchoServer) Say(context.Context, *SayRequest) (*SayResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Say not implemented")
+}
+func (UnimplementedEchoServer) ServerStream(*SayRequest, grpc.ServerStreamingServer[SayResponse]) error {
+	return status.Error(codes.Unimplemented, "method ServerStream not implemented")
+}
+func (UnimplementedEchoServer) ClientStream(grpc.ClientStreamingServer[SayRequest, SayResponse]) error {
+	return status.Error(codes.Unimplemented, "method ClientStream not implemented")
+}
+func (UnimplementedEchoServer) BidiStream(grpc.BidiStreamingServer[SayRequest, SayResponse]) error {
+	return status.Error(codes.Unimplemented, "method BidiStream not implemented")
 }
 func (UnimplementedEchoServer) mustEmbedUnimplementedEchoServer() {}
 func (UnimplementedEchoServer) testEmbeddedByValue()              {}
@@ -104,6 +167,31 @@ func _Echo_Say_Handler(srv interface{}, ctx context.Context, dec func(interface{
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Echo_ServerStream_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(SayRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(EchoServer).ServerStream(m, &grpc.GenericServerStream[SayRequest, SayResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Echo_ServerStreamServer = grpc.ServerStreamingServer[SayResponse]
+
+func _Echo_ClientStream_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(EchoServer).ClientStream(&grpc.GenericServerStream[SayRequest, SayResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Echo_ClientStreamServer = grpc.ClientStreamingServer[SayRequest, SayResponse]
+
+func _Echo_BidiStream_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(EchoServer).BidiStream(&grpc.GenericServerStream[SayRequest, SayResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Echo_BidiStreamServer = grpc.BidiStreamingServer[SayRequest, SayResponse]
+
 // Echo_ServiceDesc is the grpc.ServiceDesc for Echo service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -116,6 +204,23 @@ var Echo_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Echo_Say_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ServerStream",
+			Handler:       _Echo_ServerStream_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "ClientStream",
+			Handler:       _Echo_ClientStream_Handler,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "BidiStream",
+			Handler:       _Echo_BidiStream_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "echo.proto",
 }

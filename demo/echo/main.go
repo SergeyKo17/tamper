@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"errors"
+	"io"
 	"log"
 	"net"
+	"strings"
 
 	"github.com/SergeyKo17/tamper/demo/echo/echopb"
 	"google.golang.org/grpc"
@@ -16,6 +19,60 @@ type echoServer struct {
 
 func (echoServer) Say(_ context.Context, req *echopb.SayRequest) (*echopb.SayResponse, error) {
 	return &echopb.SayResponse{Text: req.GetText()}, nil
+}
+
+// ServerStream echoes the request three times.
+func (echoServer) ServerStream(
+	req *echopb.SayRequest,
+	stream grpc.ServerStreamingServer[echopb.SayResponse],
+) error {
+	for range 3 {
+		if err := stream.Send(&echopb.SayResponse{Text: req.GetText()}); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// ClientStream joins incoming messages into a single response.
+func (echoServer) ClientStream(
+	stream grpc.ClientStreamingServer[echopb.SayRequest, echopb.SayResponse],
+) error {
+	var texts []string
+
+	for {
+		req, err := stream.Recv()
+		if errors.Is(err, io.EOF) {
+			return stream.SendAndClose(&echopb.SayResponse{
+				Text: strings.Join(texts, " "),
+			})
+		}
+		if err != nil {
+			return err
+		}
+
+		texts = append(texts, req.GetText())
+	}
+}
+
+// BidiStream echoes each message as it arrives.
+func (echoServer) BidiStream(
+	stream grpc.BidiStreamingServer[echopb.SayRequest, echopb.SayResponse],
+) error {
+	for {
+		req, err := stream.Recv()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		if err := stream.Send(&echopb.SayResponse{Text: req.GetText()}); err != nil {
+			return err
+		}
+	}
 }
 
 const addr = "0.0.0.0:50051"

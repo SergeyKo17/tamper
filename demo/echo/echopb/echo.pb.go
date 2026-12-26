@@ -119,9 +119,13 @@ const file_echo_proto_rawDesc = "" +
 	"SayRequest\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\"!\n" +
 	"\vSayResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text22\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text2\xd7\x01\n" +
 	"\x04Echo\x12*\n" +
-	"\x03Say\x12\x10.demo.SayRequest\x1a\x11.demo.SayResponseB6Z4github.com/SergeyKo17/tamper/demo/echo/echopb;echopbb\x06proto3"
+	"\x03Say\x12\x10.demo.SayRequest\x1a\x11.demo.SayResponse\x125\n" +
+	"\fServerStream\x12\x10.demo.SayRequest\x1a\x11.demo.SayResponse0\x01\x125\n" +
+	"\fClientStream\x12\x10.demo.SayRequest\x1a\x11.demo.SayResponse(\x01\x125\n" +
+	"\n" +
+	"BidiStream\x12\x10.demo.SayRequest\x1a\x11.demo.SayResponse(\x010\x01B6Z4github.com/SergeyKo17/tamper/demo/echo/echopb;echopbb\x06proto3"
 
 var (
 	file_echo_proto_rawDescOnce sync.Once
@@ -142,9 +146,15 @@ var file_echo_proto_goTypes = []any{
 }
 var file_echo_proto_depIdxs = []int32{
 	0, // 0: demo.Echo.Say:input_type -> demo.SayRequest
-	1, // 1: demo.Echo.Say:output_type -> demo.SayResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	0, // 1: demo.Echo.ServerStream:input_type -> demo.SayRequest
+	0, // 2: demo.Echo.ClientStream:input_type -> demo.SayRequest
+	0, // 3: demo.Echo.BidiStream:input_type -> demo.SayRequest
+	1, // 4: demo.Echo.Say:output_type -> demo.SayResponse
+	1, // 5: demo.Echo.ServerStream:output_type -> demo.SayResponse
+	1, // 6: demo.Echo.ClientStream:output_type -> demo.SayResponse
+	1, // 7: demo.Echo.BidiStream:output_type -> demo.SayResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

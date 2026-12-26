@@ -13,7 +13,7 @@ rules:
   # duration and the code sit here already, and a field belonging to the other
   # type is ignored.
   - match:
-      method: "/demo.Echo/Say"
+      method: "/demo.Echo/*"
     fault:
       name: "say-fault"
       type: delay

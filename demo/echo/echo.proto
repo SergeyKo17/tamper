@@ -14,4 +14,7 @@ message SayResponse {
 
 service Echo {
   rpc Say(SayRequest) returns (SayResponse);
+  rpc ServerStream(SayRequest) returns (stream SayResponse);
+  rpc ClientStream(stream SayRequest) returns (SayResponse);
+  rpc BidiStream(stream SayRequest) returns (stream SayResponse);
 }
